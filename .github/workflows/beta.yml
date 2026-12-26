@@ -1,0 +1,46 @@
+name: Relay Beta
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: beta
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'parkpyh/Relay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and sign
+        env:
+          STORE: ${{ secrets.RELAY_KEYSTORE }}
+          SIGN_PASS: ${{ secrets.RELAY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          export SIGN_STORE="$RUNNER_TEMP/relay.p12"
+          trap 'rm -f "$SIGN_STORE"' EXIT
+          test -n "$STORE" && test -n "$SIGN_PASS" || exit 1
+          printf '%s' "$STORE" | base64 -d > "$SIGN_STORE"
+          unset STORE
+          code=$((1000+GITHUB_RUN_NUMBER))
+          sed -i "s/versionCode=\"2\"/versionCode=\"$code\"/;s/versionName=\"0.2.0\"/versionName=\"0.2.$code\"/" AndroidManifest.xml
+          bash build.sh
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Relay.apk > "$RUNNER_TEMP/info"
+          grep -F "versionCode='$code'" "$RUNNER_TEMP/info"
+          echo "CODE=$code" >> "$GITHUB_ENV"
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "beta-$CODE" Relay.apk --target "$GITHUB_SHA" --title "Relay Beta $CODE" --notes "Galaxy test build · $GITHUB_SHA" --latest

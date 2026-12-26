@@ -1,0 +1,11 @@
+out/
+*.apk
+*.idsig
+*.keystore
+*.p12
+*.jks
+*.pem
+*.key
+.env*
+node_modules/
+.DS_Store
