@@ -21,6 +21,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Check phone, foldable and tablet layouts
+        run: |
+          python3 -m venv "$RUNNER_TEMP/layout"
+          "$RUNNER_TEMP/layout/bin/pip" install --quiet playwright==1.55.0
+          export CHROME_BIN="$(command -v google-chrome)"
+          if [ -z "$CHROME_BIN" ]; then
+            unset CHROME_BIN
+            "$RUNNER_TEMP/layout/bin/playwright" install chromium
+          fi
+          "$RUNNER_TEMP/layout/bin/python" responsive.py
       - name: Check Android SDK
         run: |
           set -euo pipefail
