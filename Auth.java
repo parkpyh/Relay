@@ -63,39 +63,16 @@ class Auth {
     String first=reader.readLine();check(first.startsWith("GET /auth/callback?"));
     Uri u=Uri.parse("http://127.0.0.1"+first.split(" ")[1]);check(state.equals(u.getQueryParameter("state")));
     socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nRelay 앱으로 돌아가 연결 결과를 확인하세요.".getBytes("UTF-8"));
+    if("access_denied".equals(u.getQueryParameter("error")))throw new Main.Failure(499);
     String issued=u.getQueryParameter("client_id");
     if(prev.isEmpty()){check(issued!=null&&!issued.isEmpty()&&!issued.equals(client));client=issued;}
     else check(issued==null||issued.equals(client));
     String code=u.getQueryParameter("code");check(code!=null);
     JSONObject o=exchange(form("grant_type","authorization_code","code",code,"client_id",client,"code_verifier",v,"redirect_uri",redirect,"resource",resource));
+    if(!o.optString("scope").contains("chatgpt.tokens.use.direct"))throw new Main.Failure(403);
     String sub=verify(o.getString("id_token"),client,nonce);check(prev.isEmpty()||sub.equals(old.getString("sub")));
     save(m,o,client,sub);
    }
-  }
- }
- static synchronized void router(Main m)throws Exception{
-  String state=random(),v=random();
-  try(ServerSocket server=new ServerSocket(0,4,InetAddress.getByName("127.0.0.1"))){
-   server.setSoTimeout(180000);
-   String cb="http://localhost:"+server.getLocalPort()+"/callback";
-   m.open("https://openrouter.ai/auth?"+form("callback_url",cb,"state",state,"code_challenge_method","S256","code_challenge",enc(MessageDigest.getInstance("SHA-256").digest(v.getBytes("UTF-8")))));
-   String code=null;
-   long end=System.currentTimeMillis()+180000;
-   while(code==null&&System.currentTimeMillis()<end){
-    try(Socket s=server.accept()){
-     s.setSoTimeout(6000);
-     String line=new BufferedReader(new InputStreamReader(s.getInputStream())).readLine();
-     if(line==null||!line.startsWith("GET /callback?"))continue;
-     Uri u=Uri.parse("http://localhost"+line.split(" ")[1]);
-     check(state.equals(u.getQueryParameter("state")));
-     code=u.getQueryParameter("code");check(code!=null);
-     s.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nRelay Beta 앱으로 돌아가세요.".getBytes("UTF-8"));
-    }catch(SocketTimeoutException ex){if(System.currentTimeMillis()>=end)throw ex;}
-   }
-   check(code!=null);
-   String body=new JSONObject().put("code",code).put("code_verifier",v).put("code_challenge_method","S256").toString();
-   String key=new JSONObject(Main.request("https://openrouter.ai/api/v1/auth/keys",body,"application/json",null,null,null,null)).getString("key");
-   check(!key.isEmpty());m.put("router",key);
   }
  }
 }
