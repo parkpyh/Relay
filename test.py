@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 import os,base64,json
 with sync_playwright() as p:
- b=p.chromium.launch(args=['--no-sandbox'])
+ b=p.chromium.launch(executable_path=os.getenv('CHROME_BIN'),args=['--no-sandbox'])
  t=b.new_page(viewport={'width':360,'height':760})
  t.on('pageerror',lambda e:print('ERROR',e))
  t.on('console',lambda e:print(e.text[:140]) if e.type=='error' else None)
@@ -23,11 +23,35 @@ with sync_playwright() as p:
  t.wait_for_timeout(400)
  assert t.evaluate("thread.messages.at(-1).text==='Verified'")
  print('verification OK')
+ t.reload()
+ t.wait_for_selector('#connect')
  t.evaluate("""async()=>{
- phone=async q=>JSON.stringify(q.op==='latest'?{current:1001,next:1002,repo:'parkpyh/Relay'}:{data:[{id:'a:free',pricing:{prompt:'0',completion:'0'}},{id:'b',pricing:{prompt:'1',completion:'2'}}]})
- await list('router'); await checkUpdate()
+ thread=fresh();render()
+ window.requests=[]
+ phone=async q=>{
+  requests.push(q.op)
+  if(q.op==='latest')return JSON.stringify({current:1001,next:1002,repo:'parkpyh/Relay'})
+  if(q.op==='list')return JSON.stringify({models:[{slug:'mock',display_name:'Test',visibility:'list'}]})
+  if(q.op==='ask')return '테스트 답변'
+  return ''
+ }
  }""")
- assert t.evaluate("catalog.router.length===1 && catalog.router[0].id==='a:free'")
+ t.fill('#prompt','첫 질문')
+ t.click('#go')
+ assert not t.locator('input[type=password]').count()
+ assert 'OpenRouter' not in t.inner_text('body')
+ t.locator('dialog button',has_text='Continue with ChatGPT').click()
+ t.wait_for_function("!!catalog.plan && !document.querySelector('dialog').open")
+ assert t.input_value('#prompt')=='첫 질문'
+ assert t.evaluate("requests.join(',')==='login,list'")
+ t.click('#go')
+ t.wait_for_function("thread.messages.at(-1)?.text==='테스트 답변'")
+ assert t.evaluate("requests.join(',')==='login,list,ask'")
+ t.click('#connect')
+ t.get_by_text('고급 설정',exact=False).first.click()
+ assert t.locator('input[type=password]').count()==3
+ t.click('#close')
+ t.evaluate('checkUpdate()')
  t.click('#upgrade')
  assert '1002' in t.inner_text('dialog')
- print('update and free model filter OK')
+ print('account-first, draft, first reply, advanced settings and update OK')
