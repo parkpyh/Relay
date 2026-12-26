@@ -29,11 +29,24 @@ public class Main extends Activity {
    }
    key=(SecretKey)ks.getKey("relay",null);
   }catch(Exception e){finish();return;}
-  web=new WebView(this);setContentView(web);
-  web.setOnApplyWindowInsetsListener((v,w)->{
+  getWindow().setDecorFitsSystemWindows(false);
+  android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+  frame.setBackgroundColor(0xfff6f7f2);
+  web=new WebView(this);
+  frame.addView(web,new android.widget.FrameLayout.LayoutParams(-1,-1));
+  // Resize the actual WebView viewport, including when the keyboard opens.
+  frame.setOnApplyWindowInsetsListener((v,w)->{
    android.graphics.Insets i=w.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.ime()|android.view.WindowInsets.Type.displayCutout());
    v.setPadding(i.left,i.top,i.right,i.bottom);return android.view.WindowInsets.CONSUMED;
   });
+  setContentView(frame);
+  frame.requestApplyInsets();
+  android.view.WindowInsetsController bars=getWindow().getInsetsController();
+  if(bars!=null){
+   int light=android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+           |android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+   bars.setSystemBarsAppearance(light,light);
+  }
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(true);
   web.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){return true;}
