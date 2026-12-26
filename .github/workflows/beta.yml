@@ -31,6 +31,10 @@ jobs:
             "$RUNNER_TEMP/layout/bin/playwright" install chromium
           fi
           "$RUNNER_TEMP/layout/bin/python" responsive.py
+          python3 -m http.server 8011 --directory assets --bind 127.0.0.1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          "$RUNNER_TEMP/layout/bin/python" test.py
       - name: Check Android SDK
         run: |
           set -euo pipefail
