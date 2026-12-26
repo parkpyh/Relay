@@ -21,13 +21,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Check Android SDK
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
       - name: Build and sign
         env:
           STORE: ${{ secrets.RELAY_KEYSTORE }}
           SIGN_PASS: ${{ secrets.RELAY_PASSWORD }}
         run: |
           set -euo pipefail
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
           export SIGN_STORE="$RUNNER_TEMP/relay.p12"
           trap 'rm -f "$SIGN_STORE"' EXIT
           test -n "$STORE" && test -n "$SIGN_PASS" || exit 1
