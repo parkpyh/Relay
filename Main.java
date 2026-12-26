@@ -155,7 +155,7 @@ public class Main extends Activity {
     }
     if(op.equals("latest")){reply(id,Updates.latest(Main.this).toString(),0);return;}
     if(op.equals("update")){reply(id,Updates.install(Main.this,q.getLong("next")),0);return;}
-    if(op.equals("routerLogin")){Auth.router(Main.this);reply(id,"",0);return;}
+    if(p.equals("router")&&!op.equals("clear")&&!op.equals("has"))throw new Failure(403);
     if(!Arrays.asList("router","plan","open","claude","gem").contains(p))throw new IOException();
     if(op.equals("help")){
      open(p.equals("claude")?"https://platform.claude.com/settings/keys":p.equals("gem")?"https://aistudio.google.com/apikey":"https://platform.openai.com/api-keys");reply(id,"",0);return;
@@ -167,16 +167,13 @@ public class Main extends Activity {
     String token=p.equals("plan")?Auth.token(Main.this):list&&!supplied.isEmpty()?supplied:get(p);
     if(token.isEmpty())throw new Failure(401);
     String path=list?"models":"responses",host="https://api.openai.com/v1/",header="Authorization",auth="Bearer "+token;
-    if(p.equals("router")){
-     host="https://openrouter.ai/api/v1/";path=list?"models":"chat/completions";
-     if(!list){String model=new JSONObject(q.getString("body")).getString("model");if(!model.endsWith(":free")&&!model.equals("openrouter/free"))throw new Failure(403);}
-    }
     if(p.equals("claude")){host="https://api.anthropic.com/v1/";path=list?"models?limit=100":"messages";header="x-api-key";auth=token;}
     if(p.equals("gem")){host="https://generativelanguage.googleapis.com/v1beta/models";String model=q.optString("model");if(!list&&!model.matches("[a-zA-Z0-9._-]+"))throw new IOException();path=list?"?pageSize=1000":"/"+model+":generateContent";header="x-goog-api-key";auth=token;}
-    String res=request(host+path,list?null:q.getString("body"),"application/json",header,auth,!list&&!p.equals("router")&&header.equals("Authorization")?id:null,Main.this);
+    String res=request(host+path,list?null:q.getString("body"),"application/json",header,auth,!list&&header.equals("Authorization")?id:null,Main.this);
     if(list&&!supplied.isEmpty()&&!p.equals("plan"))put(p,supplied);
     reply(id,res,0);
-   }catch(Failure e){reply(id,"HTTP "+e.code,e.code);}
+   }catch(SocketTimeoutException e){reply(id,"요청 시간이 지났어요",408);}
+   catch(Failure e){reply(id,"HTTP "+e.code,e.code);}
    catch(Exception e){reply(id,"연결 실패 · 네트워크 또는 로그인 상태를 확인하세요",1);}}).start();
   }
  }
