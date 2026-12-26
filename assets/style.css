@@ -24,3 +24,47 @@ section{padding:8px 10px;border-radius:20px}
  section{padding-block:4px}
  #prompt{max-height:18dvh}
 }
+
+/* Keep the action row reachable with larger fonts or a narrow split pane. */
+header,footer,section,nav,main{min-width:0}
+#menu,#connect,#plus,#go{line-height:1.1}
+#connect,header b{white-space:nowrap}
+#menu,#connect{flex-shrink:0}
+#model,#mode{flex:0 1 auto;min-width:40px}
+#prompt{line-height:1.35;height:auto;min-height:calc(1.35em + 10px)}
+#files{min-width:0}
+#files button{flex:none}
+#status{max-height:4.7em;overflow:auto}
+#upgrade{flex:none;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:340px){
+ header{padding-inline:4px;gap:2px}
+ header b{font-size:16px}
+ header svg{display:none}
+ #connect,#menu{padding-inline:7px}
+ .hero svg{opacity:.35}
+ footer{padding-inline:5px}
+ section{padding-inline:6px}
+ nav{gap:3px}
+ nav button{padding-inline:5px}
+}
+@media(max-height:460px){
+ #status{max-height:2em;white-space:nowrap;overflow:auto}
+ header button,nav button,#files button{line-height:1.05;padding-block:0}
+ #files button{min-height:34px}
+ #upgrade{display:none}
+}
+@media(max-height:340px){
+ header{display:none}
+ footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+ #files{grid-column:2;grid-row:1}
+ #status{grid-column:1;grid-row:1}
+ #status:has(+ #files:empty){grid-column:1/-1}
+ #status:empty + #files{grid-column:1/-1}
+ section{grid-column:1/-1}
+}
+@media(max-height:230px) and (min-width:460px){
+ section{display:flex;gap:6px;align-items:center}
+ nav{flex:1 1 55%}
+ #prompt{min-width:0;flex:1 1 45%;margin:0}
+ #model{max-width:32%}
+}
